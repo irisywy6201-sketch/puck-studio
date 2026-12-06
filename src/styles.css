@@ -1,0 +1,589 @@
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+  background: #f5f5f5;
+}
+
+/* =====================================================================
+   Prototype pages (rendered in preview and inside the editor iframe)
+   ===================================================================== */
+
+.proto-shell {
+  container: shell / inline-size;
+  min-height: 100%;
+}
+.studio-shell-layout {
+  min-height: 100vh;
+}
+.studio-mobilebar {
+  display: none !important;
+}
+.studio-root {
+  container: page / inline-size;
+  min-height: 100%;
+  padding: var(--page-pad, 24px);
+  box-sizing: border-box;
+}
+/* Vertical spacing between top-level page components (root drop zone is the first child). */
+.studio-root > div {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Narrow screens: sidebar → top bar, smaller page padding. */
+@container shell (max-width: 640px) {
+  .studio-sider,
+  .studio-topnav {
+    display: none !important;
+  }
+  .studio-mobilebar {
+    display: flex !important;
+  }
+  .studio-root {
+    padding: min(var(--page-pad, 24px), 12px);
+  }
+}
+
+/* Grids / columns / multi-column forms collapse as the page gets narrower. */
+@container page (max-width: 760px) {
+  .pg-grid[data-cols="3"],
+  .pg-grid[data-cols="4"],
+  .pg-grid[data-cols="5"],
+  .pg-grid[data-cols="6"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .pg-cols {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+@container page (max-width: 520px) {
+  .pg-grid,
+  .pg-formgrid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+/* Overlay (popup / drawer) drawn inline in the editor */
+.pg-overlay-edit {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding: 36px 16px 16px;
+  background: rgba(0, 0, 0, 0.45);
+  border-radius: 8px;
+  outline: 2px dashed transparent;
+  transition: outline-color 0.2s;
+}
+.pg-overlay-edit.is-drawer {
+  justify-content: flex-end;
+  padding-right: 0;
+  padding-bottom: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.pg-overlay-edit.is-flash {
+  animation: pg-overlay-flash 1.2s ease-out;
+}
+@keyframes pg-overlay-flash {
+  0%, 60% {
+    outline-color: #faad14;
+    box-shadow: 0 0 0 6px rgba(250, 173, 20, 0.35);
+  }
+  100% {
+    outline-color: transparent;
+    box-shadow: none;
+  }
+}
+.pg-overlay-badge {
+  position: absolute;
+  top: 8px;
+  left: 12px;
+  color: #fff;
+  font-size: 12px;
+  opacity: 0.9;
+}
+.pg-overlay-panel {
+  max-width: 100%;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+  display: flex;
+  flex-direction: column;
+}
+.is-drawer > .pg-overlay-panel {
+  border-radius: 0;
+  min-height: 320px;
+}
+.pg-overlay-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px 8px;
+  font-weight: 600;
+  font-size: 16px;
+}
+.is-drawer .pg-overlay-head {
+  padding-bottom: 16px;
+  border-bottom: 1px solid #f0f0f0;
+}
+.pg-overlay-body {
+  padding: 12px 20px;
+  flex: 1;
+}
+.pg-overlay-foot {
+  padding: 8px 20px 16px;
+}
+.is-drawer .pg-overlay-foot {
+  padding-top: 12px;
+  border-top: 1px solid #f0f0f0;
+}
+
+/* Editor canvas: tell people where to drop things. Only Puck's edit-mode drop zones have these classes. */
+[class^="_DropZone_"]:empty::before {
+  content: "拖曳元件到這裡";
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-height: inherit;
+  color: #8c8c8c;
+  font-size: 13px;
+  pointer-events: none;
+}
+.pg-actions[class^="_DropZone_"]:empty::before {
+  content: "拖曳按鈕到這裡";
+  font-size: 12px;
+  padding: 0 8px;
+}
+[class*="_DropZone--isRootZone_"]:empty {
+  min-height: 360px;
+}
+[class*="_DropZone--isRootZone_"]:empty::before {
+  content: "從左側「元件」面板拖曳元件到這裡開始排版\A 或回專案頁用範本建立頁面";
+  white-space: pre-line;
+  text-align: center;
+  line-height: 1.8;
+  font-size: 15px;
+  min-height: 360px;
+}
+
+/* =====================================================================
+   Editor chrome
+   ===================================================================== */
+
+.save-status {
+  font-size: 12px;
+  margin-right: 4px;
+  white-space: nowrap;
+}
+
+/* Component panel: search + 2-column visual cards */
+.components-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.components-search {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #fff;
+  padding: 12px 12px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-bottom: 1px solid #f0f0f0;
+}
+.components-panel > :last-child:not(.components-search) {
+  padding: 12px;
+}
+.studio-editor [class^="_Drawer_"] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.studio-editor [class*="_DrawerItem-draggable_"] {
+  padding: 0;
+  flex-direction: column;
+  align-items: stretch;
+  overflow: hidden;
+}
+.studio-editor [class*="_DrawerItem-draggable_"] > :not(.drawer-card) {
+  display: none; /* Puck's default grip icon */
+}
+/* Search: hide non-matching cards and categories, force matching categories open. */
+.studio-editor.is-searching [class^="_DrawerItem_"]:not(:has([data-match="1"])) {
+  display: none;
+}
+.studio-editor.is-searching [class^="_ComponentList_"]:not(:has([data-match="1"])) {
+  display: none;
+}
+.studio-editor.is-searching [class*="_ComponentList-content_"] {
+  display: block !important;
+}
+.drawer-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+.drawer-thumb {
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 8px;
+  background: #fafafa;
+  border-bottom: 1px solid #f0f0f0;
+  overflow: hidden;
+  pointer-events: none;
+  font-size: 12px;
+}
+.drawer-label {
+  padding: 5px 8px;
+  font-size: 12px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Outline */
+.outline-panel {
+  padding: 8px 0 24px;
+}
+.outline-header {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 12px 10px;
+  border-bottom: 1px solid #f0f0f0;
+  margin-bottom: 6px;
+}
+.outline-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding-right: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  border-radius: 4px;
+  margin: 0 6px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.outline-row:hover {
+  background: #f5f5f5;
+}
+.outline-row.is-selected {
+  background: #e6f4ff;
+  color: #1677ff;
+}
+.outline-caret {
+  width: 14px;
+  flex: none;
+  color: #8c8c8c;
+  font-size: 10px;
+}
+.outline-icon {
+  color: #8c8c8c;
+  flex: none;
+}
+.outline-type {
+  flex: none;
+}
+.outline-summary {
+  color: #8c8c8c;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.outline-slot {
+  font-size: 11px;
+  color: #bfbfbf;
+  height: 22px;
+  line-height: 22px;
+}
+
+/* Right-click menu */
+.menu-row {
+  display: inline-flex;
+  justify-content: space-between;
+  gap: 24px;
+  min-width: 150px;
+}
+.menu-shortcut {
+  color: #bfbfbf;
+  font-size: 12px;
+}
+
+/* List field editor */
+.list-input {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.list-input-head,
+.list-input-row {
+  display: grid;
+  gap: 4px;
+  align-items: center;
+}
+.list-input-head span {
+  font-size: 11px;
+  color: #8c8c8c;
+}
+.list-input-actions {
+  display: inline-flex;
+}
+
+/* Table field editor */
+.table-input-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  cursor: pointer;
+}
+.table-input-preview {
+  border: 1px solid #f0f0f0;
+  border-radius: 4px;
+  font-size: 11px;
+  overflow: hidden;
+}
+.table-input-preview > div {
+  display: flex;
+  border-bottom: 1px solid #f0f0f0;
+}
+.table-input-preview > div:last-child {
+  border-bottom: 0;
+}
+.table-input-preview > div.is-head {
+  background: #fafafa;
+  font-weight: 600;
+}
+.table-input-preview span {
+  flex: 1;
+  padding: 3px 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Table column settings */
+.cols-input {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.cols-item {
+  border: 1px solid #f0f0f0;
+  border-radius: 6px;
+  padding: 4px 4px 4px 8px;
+}
+.cols-item.is-open {
+  border-color: #91caff;
+  background: #fafcff;
+}
+.cols-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cols-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cols-chips {
+  font-size: 11px;
+  color: #1677ff;
+  padding: 2px 0;
+}
+.cols-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 4px 6px 0;
+  font-size: 12px;
+}
+.cols-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cols-field > span:first-child {
+  width: 64px;
+  flex: none;
+  color: #595959;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cols-status {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 4px;
+  border-top: 1px dashed #f0f0f0;
+}
+
+.grid-editor {
+  border-collapse: collapse;
+  width: 100%;
+}
+.grid-editor td {
+  border: 1px solid #f0f0f0;
+  padding: 0;
+}
+.grid-editor input {
+  width: 100%;
+  min-width: 90px;
+  border: 0;
+  padding: 6px 8px;
+  font: inherit;
+  background: transparent;
+  outline: none;
+  box-sizing: border-box;
+}
+.grid-editor input:focus {
+  background: #e6f4ff;
+}
+.grid-editor-head input {
+  font-weight: 600;
+  background: #fafafa;
+}
+.grid-editor-rownum {
+  width: 40px;
+  text-align: center;
+  color: #bfbfbf;
+  font-size: 12px;
+  background: #fafafa;
+}
+
+/* =====================================================================
+   App pages (project list, project page)
+   ===================================================================== */
+
+.studio-shell {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 24px 16px 64px;
+}
+
+.studio-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+.style-picker {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.style-option {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 6px 8px;
+  border: 1px solid #f0f0f0;
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+}
+.style-option:hover {
+  border-color: #91caff;
+}
+.style-option.is-active {
+  border-color: #1677ff;
+  box-shadow: 0 0 0 2px #e6f4ff;
+}
+.style-swatch {
+  display: flex;
+  height: 58px;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.style-option-name {
+  font-weight: 600;
+  font-size: 13px;
+  padding: 0 2px;
+}
+.style-option-desc {
+  font-size: 11px;
+  color: #8c8c8c;
+  padding: 0 2px;
+  line-height: 1.4;
+}
+
+.template-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+.template-card {
+  border: 1px solid #f0f0f0;
+  border-radius: 8px;
+  cursor: pointer;
+  overflow: hidden;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  background: #fff;
+}
+.template-card:hover {
+  border-color: #91caff;
+}
+.template-card.is-active {
+  border-color: #1677ff;
+  box-shadow: 0 0 0 2px #e6f4ff;
+}
+.template-thumb {
+  height: 86px;
+  background: #f5f5f5;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.template-meta {
+  padding: 8px 10px;
+}
+
+/* Preview toolbar: compact pill, expands on hover / focus */
+.preview-toolbar {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 1000;
+  background: #fff;
+  border-radius: 999px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  opacity: 0.92;
+}
+.preview-toolbar:hover,
+.preview-toolbar:focus-within {
+  opacity: 1;
+}
+.preview-toolbar .preview-toolbar-details {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+}
+.preview-toolbar:hover .preview-toolbar-details,
+.preview-toolbar:focus-within .preview-toolbar-details {
+  display: flex;
+}

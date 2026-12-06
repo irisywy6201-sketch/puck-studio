@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "puck-studio": {
+      "type": "http",
+      "url": "http://localhost:5173/mcp"
+    }
+  }
+}
