@@ -51,7 +51,7 @@ AI agent ┘
 需要 **Node 22.18 以上**（直接執行 `.ts` 腳本）和 **[uv](https://docs.astral.sh/uv/)**（會自動下載 Python 3.11）。
 
 ```bash
-git clone <這個 repo 的網址> puck-studio
+git clone https://github.com/irisywy6201-sketch/puck-studio.git
 cd puck-studio
 npm install
 cd api && uv sync && cd ..
