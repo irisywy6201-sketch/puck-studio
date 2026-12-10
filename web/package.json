@@ -1,12 +1,15 @@
 {
-  "name": "@puck-studio/web",
+  "name": "puck-studio-web",
   "private": true,
   "type": "module",
   "version": "0.2.0",
   "description": "Puck Studio frontend: projects, drag-and-drop editor and preview (Next.js + Puck + Ant Design).",
+  "engines": {
+    "node": ">=22.18.0"
+  },
   "scripts": {
-    "dev": "next dev -p 5173",
-    "build": "next build",
+    "dev": "npm run gen:spec && next dev -p 5173",
+    "build": "node scripts/gen-runtime.ts && next build",
     "start": "next start -p 5173",
     "typecheck": "tsc --noEmit",
     "gen:spec": "node scripts/gen-spec.ts && node scripts/gen-runtime.ts",
@@ -23,6 +26,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@types/node": "^24.19.4",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

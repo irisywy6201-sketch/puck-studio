@@ -25,7 +25,9 @@ const theme = read("puck/theme.ts").replace(
 if (theme.includes("../lib/api")) throw new Error("theme.ts: could not replace the Shell import");
 
 const pkg = JSON.parse(fs.readFileSync(path.join(WEB, "package.json"), "utf8"));
-const versions = { ...pkg.dependencies, ...pkg.devDependencies };
+// Studio-only tooling (e.g. the MCP client used by examples/) is not part of exported projects.
+const { "@modelcontextprotocol/sdk": _mcp, ...devDeps } = pkg.devDependencies;
+const versions = { ...pkg.dependencies, ...devDeps };
 
 const runtime = { components, theme, css: read("runtime/prototype.css"), versions };
 const out = path.join(SRC, "codegen", "runtime.gen.ts");

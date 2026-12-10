@@ -1,8 +1,8 @@
-// Writes spec/catalog.json: the component catalog, page templates and help texts as plain JSON.
+// Writes ../api/spec/catalog.json: the component catalog, page templates and help texts as plain JSON.
 //
 // The catalog is written in TypeScript (web/src/shared/) because the editor needs it; the FastAPI
 // backend (validation, MCP list_components, templates) reads this generated file, so frontend,
-// backend and AI agents always share ONE definition.  Run: npm run gen:spec  (also part of dev/build).
+// backend and AI agents always share ONE definition.  Run: npm run gen:spec  (also part of `npm run dev`).
 //
 // Runs with Node's built-in TypeScript support (Node 22.18+ / 23.6+), no build step.
 import fs from "node:fs";
@@ -34,9 +34,16 @@ const spec = {
   templateNamePlaceholder: NAME,
 };
 
-const out = path.join(import.meta.dirname, "..", "..", "spec", "catalog.json");
+// The backend keeps its own committed copy (api/spec/catalog.json) so it builds and deploys without
+// web/. Commit the regenerated file together with the catalog change.
+const apiDir = path.join(import.meta.dirname, "..", "..", "api");
+if (!fs.existsSync(apiDir)) {
+  console.log(`gen-spec: ${apiDir} not found, skipped`);
+  process.exit(0);
+}
+const out = path.join(apiDir, "spec", "catalog.json");
 fs.mkdirSync(path.dirname(out), { recursive: true });
 const json = JSON.stringify(spec, null, 2) + "\n";
 const prev = fs.existsSync(out) ? fs.readFileSync(out, "utf8") : "";
 if (prev !== json) fs.writeFileSync(out, json);
-console.log(`spec/catalog.json ${prev === json ? "unchanged" : "written"} (${Object.keys(components).length} components, ${Object.keys(TEMPLATES).length} templates)`);
+console.log(`api/spec/catalog.json ${prev === json ? "unchanged" : "written"} (${Object.keys(components).length} components, ${Object.keys(TEMPLATES).length} templates)`);

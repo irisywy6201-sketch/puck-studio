@@ -28,7 +28,7 @@ log = logging.getLogger("puck-studio.store")
 # Consecutive autosaves by the same person within this window share one history entry.
 AUTOSAVE_COALESCE = timedelta(minutes=10)
 
-DATA_DIR = Path(os.environ.get("STUDIO_DATA_DIR") or spec.REPO_ROOT / "data").resolve()
+DATA_DIR = Path(os.environ.get("STUDIO_DATA_DIR") or spec.API_ROOT / "data").resolve()
 PROJECTS_DIR = DATA_DIR / "projects"
 
 

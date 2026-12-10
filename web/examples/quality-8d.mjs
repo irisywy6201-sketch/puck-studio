@@ -6,7 +6,7 @@
 //
 //   node examples/quality-8d.mjs [studio-url] [--force]
 //
-// The studio must be running (npm run dev). If a project with the same name exists the script stops;
+// The studio (web + api) must be running. If a project with the same name exists the script stops;
 // --force deletes that project first and rebuilds it (its pages and history are lost).
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";

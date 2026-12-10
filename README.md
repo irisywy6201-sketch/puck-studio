@@ -10,7 +10,7 @@
 
 ```
 瀏覽器 ──┐
-         ├──► Next.js（web/, :5173）──/api/*, /mcp──► FastAPI（api/, :8000）──► data/*.json
+         ├──► Next.js（web/, :5173）──/api/*, /mcp──► FastAPI（api/, :8000）──► api/data/*.json
 AI agent ┘
 ```
 
@@ -48,49 +48,28 @@ AI agent ┘
 
 ## 本地執行
 
-需要 **Node 22.18 以上**（直接執行 `.ts` 腳本）和 **[uv](https://docs.astral.sh/uv/)**（會自動下載 Python 3.11）。
+`web/` 和 `api/` 是兩個獨立的專案，各自安裝、各自啟動（之後也各自部署），根目錄沒有共用的 package.json。
+
+| | 資料夾 | 啟動方式 |
+|---|---|---|
+| 後端 | `api/` | 見 [api/README.md](api/README.md)（uv + uvicorn，port 8000） |
+| 前端 | `web/` | 見 [web/README.md](web/README.md)（npm + Next.js，port 5173） |
+
+本機開發開兩個終端機，先啟動後端：
 
 ```bash
-git clone https://github.com/irisywy6201-sketch/puck-studio.git
-cd puck-studio
+cd api
+uv sync
+uv run uvicorn app.main:app --reload --port 8000
+```
+
+```bash
+cd web
 npm install
-cd api && uv sync && cd ..
 npm run dev
 ```
 
-打開 http://localhost:5173 。第一次啟動會自動建立一個「範例專案」。
-
-- `npm run dev` 同時啟動兩個服務：
-  - **web**：Next.js，port 5173，把 `/api/*`、`/mcp` 轉送給後端
-  - **api**：FastAPI，port 8000，修改 `api/app/` 會自動重啟（`api/dev.py`）
-- 瀏覽器和 AI agent 都只需要知道 5173 這個網址
-- 後端 API 文件：http://localhost:5173/api/docs
-- 資料存在 `data/`（已加入 .gitignore）。備份：用「匯出專案」，或把 `STUDIO_DATA_DIR` 指到會同步的資料夾
-
-| 指令 | 用途 |
-|---|---|
-| `npm run dev` | 開發（web + api） |
-| `npm run typecheck` | 前端 TypeScript 檢查 |
-| `npm run build` | 前端正式版建置 |
-| `npm run gen:spec` | 重新產生 `spec/catalog.json` 和 `web/src/codegen/runtime.gen.ts`（`dev` / `build` 會自動執行） |
-| `npm run export:code -- <專案id> [資料夾]` | 把專案匯出成 Next.js 專案（跟網頁上的「匯出程式碼」相同） |
-| `cd api && uv run pytest` | 後端測試（REST、資料升級、匯出匯入、資料模型、變更摘要、公司範本、設計檢查、MCP） |
-
-### 範例
-
-服務啟動後可以執行，建出完整的示範 prototype：
-
-| 指令 | 內容 |
-|---|---|
-| `node examples/wafer-scm.mjs` | 晶圓供應鏈 SCM（11 頁，D2S / O2C / O2D），透過 REST API 建立 |
-| `node examples/quality-8d.mjs` | 品質客訴 8D / RMA（4 頁），**只用 MCP 工具**建立，可當作 AI agent 的操作範例 |
-
-同名專案已存在時會停止；加 `--force` 重建。
-
-### 資料格式版本
-
-`api/app/store.py` 的 `SCHEMA_VERSION` 是頁面資料的格式版本。元件改名或拿掉選項時，在 `migrate_item()` 加上轉換並把版本加 1：
-舊頁面第一次被讀取時會自動升級，舊的匯出檔匯入時也會升級；比伺服器新的匯出檔會被拒絕。
+打開 http://localhost:5173 。第一次啟動會自動建立一個「範例專案」。資料存在 `api/data/`（已加入 .gitignore）。
 
 ## 讓 AI agent 連進來
 
@@ -128,7 +107,7 @@ claude mcp add --transport http puck-studio http://localhost:5173/mcp
 
 ### 用 agent 做一個 prototype
 
-1. 先 `npm run dev`（MCP 由 Studio 提供，server 沒開 agent 就連不到）
+1. 先啟動後端和前端（見上方〈本地執行〉；MCP 由 Studio 提供，server 沒開 agent 就連不到）
 2. 在這個 repo 資料夾開 Claude Code（已附 `.mcp.json`，第一次會詢問是否啟用 `puck-studio`，選允許）
 3. 用一般的話描述需求，越具體越好：
 
@@ -150,10 +129,10 @@ agent 修改後，打開預覽網址就能看到；在版本歷史裡，AI 的�
 
 | 變數 | 用在 | 說明 |
 |---|---|---|
-| `STUDIO_DATA_DIR` | api | 資料存放位置，預設 `<repo>/data` |
+| `STUDIO_DATA_DIR` | api | 資料存放位置，預設 `api/data` |
 | `STUDIO_PUBLIC_URL` | api | 對外網址，用在交給 AI 的預覽 / 編輯連結，預設 `http://localhost:5173` |
-| `STUDIO_API_PORT` | api | 開發時後端的 port，預設 8000 |
-| `STUDIO_API_URL` | web | Next.js 轉送 `/api`、`/mcp` 的目標，預設 `http://127.0.0.1:8000` |
+| `STUDIO_SPEC_FILE` | api | 元件目錄，預設 `api/spec/catalog.json` |
+| `STUDIO_API_URL` | web | Next.js 轉送 `/api`、`/mcp` 的目標，預設 `http://127.0.0.1:8000`（`next build` 時就要設好） |
 
 > ⚠️ **目前沒有登入機制**。「你的名字」只是用來記錄在版本歷史，不是身分驗證。
 > 給團隊用時請放在公司內網 / VPN 後面，或在前面加一層驗證，否則任何知道網址的人都能修改和刪除專案。
@@ -161,7 +140,7 @@ agent 修改後，打開預覽網址就能看到；在版本歷史裡，AI 的�
 
 ## 匯出程式碼
 
-專案頁面的「匯出程式碼」（或 `npm run export:code -- <專案id> [資料夾]`）把整個專案轉成一個可以直接執行的
+專案頁面的「匯出程式碼」（或在 `web/` 執行 `npm run export:code -- <專案id> [資料夾]`）把整個專案轉成一個可以直接執行的
 **Next.js 16 + Ant Design 6 + TypeScript** 專案。轉換是**固定規則**（不經過 AI），同一個 prototype 每次產生的程式碼都一樣。
 
 ```bash
@@ -187,7 +166,7 @@ Studio 不會讀回程式碼。prototype 改了之後重新匯出，比對 `*.ge
 
 ## 修改公司主題
 
-主題清單在 `web/src/shared/themes.ts`（id、名稱、說明、風格、主題色、圓角、選單底色），改完執行 `npm run gen:spec`（`dev` 會自動執行），後端和 MCP 就會使用新清單。已經套用某主題的專案不會被自動改掉：它們保留原本的值，若跟新定義不同就會顯示為「自訂」，重新選一次主題即可套用。
+主題清單在 `web/src/shared/themes.ts`（id、名稱、說明、風格、主題色、圓角、選單底色），改完在 `web/` 執行 `npm run gen:spec`（`dev` 會自動執行）並重啟後端，後端和 MCP 就會使用新清單。已經套用某主題的專案不會被自動改掉：它們保留原本的值，若跟新定義不同就會顯示為「自訂」，重新選一次主題即可套用。
 
 風格本身（現代 / 經典 / 深色的 token 與元件設定）在 `web/src/puck/theme.ts`。
 
@@ -200,7 +179,7 @@ Studio 不會讀回程式碼。prototype 改了之後重新匯出，比對 `*.ge
 3. （選擇性）在 `web/src/puck/thumbs.tsx` 加左側元件庫的縮圖
 4. 要放其他元件的容器，使用 `type: "slot"` 欄位，render 時以 `<Slot />` 呈現
 
-元件目錄只寫一份（TypeScript）。`npm run gen:spec` 把它輸出成 `spec/catalog.json`，後端的資料驗證、頁面範本和
+元件目錄只寫一份（TypeScript）。`web/` 的 `npm run gen:spec` 把它輸出成 `api/spec/catalog.json`（要 commit），後端的資料驗證、頁面範本和
 MCP 的 `list_components` 都讀這個檔，前端、後端、AI 三邊永遠一致。
 
 ## 專案結構
@@ -214,10 +193,10 @@ web/                         Next.js 前端
   src/runtime/               匯出程式碼也會用到的共用元件（表格、統計卡、圖表、版型…）
   src/codegen/               匯出程式碼：產生器、zip、runtime.gen.ts（自動產生）
   src/lib/api.ts             REST API client 與型別
-  scripts/gen-spec.ts        產生 spec/catalog.json
+  scripts/gen-spec.ts        產生 api/spec/catalog.json
   scripts/gen-runtime.ts     產生 src/codegen/runtime.gen.ts
   scripts/export-code.ts     命令列匯出程式碼
-spec/catalog.json            元件目錄（自動產生，後端讀取）
+  examples/                  用 REST / MCP 建立示範專案的腳本
 api/                         FastAPI 後端
   app/main.py                REST API + /mcp
   app/store.py               檔案儲存、資料驗證與升級、版本與衝突檢查、匯出匯入
@@ -227,7 +206,8 @@ api/                         FastAPI 後端
   app/mcp_tools.py           MCP 工具定義
   app/seed.py                第一次啟動時匯入 app/fixtures/demo.puck.json
   tests/                     pytest
-examples/                    用 REST / MCP 建立示範專案的腳本
+  spec/catalog.json          元件目錄（前端產生，後端讀取）
+  data/                      資料（gitignore）
 ```
 
 ## 已知限制 / 下一步

@@ -1,7 +1,7 @@
 """The component catalog, shared with the frontend.
 
-The catalog is written in TypeScript (web/src/shared/) and exported to spec/catalog.json by
-`npm run gen:spec`. Everything the backend needs to know about components — which ones exist,
+The catalog is written in TypeScript (web/src/shared/) and exported to api/spec/catalog.json by
+`npm run gen:spec` in web/. The file is committed, so the backend builds and runs without web/. Everything the backend needs to know about components — which ones exist,
 their slot fields, defaults, descriptions for AI agents, page templates — comes from that file,
 so the editor, the API validation and the MCP tools never disagree.
 """
@@ -15,14 +15,14 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-SPEC_FILE = Path(os.environ.get("STUDIO_SPEC_FILE", REPO_ROOT / "spec" / "catalog.json"))
+API_ROOT = Path(__file__).resolve().parents[1]
+SPEC_FILE = Path(os.environ.get("STUDIO_SPEC_FILE", API_ROOT / "spec" / "catalog.json"))
 
 
 @lru_cache(maxsize=1)
 def spec() -> dict[str, Any]:
     if not SPEC_FILE.exists():
-        raise RuntimeError(f"{SPEC_FILE} not found — run `npm run gen:spec` at the repo root first.")
+        raise RuntimeError(f"{SPEC_FILE} not found — run `npm run gen:spec` in web/ first.")
     return json.loads(SPEC_FILE.read_text(encoding="utf-8"))
 
 

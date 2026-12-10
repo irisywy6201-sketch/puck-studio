@@ -6,9 +6,9 @@ The Next.js frontend (web/, port 5173) proxies /api/* and /mcp to this server, s
 AI agents only ever need the frontend URL.
 
 Env:
-  STUDIO_DATA_DIR    where projects are stored (default <repo>/data)
+  STUDIO_DATA_DIR    where projects are stored (default api/data)
   STUDIO_PUBLIC_URL  base URL used in links handed to AI agents (default http://localhost:5173)
-  STUDIO_SPEC_FILE   component catalog (default <repo>/spec/catalog.json, made by `npm run gen:spec`)
+  STUDIO_SPEC_FILE   component catalog (default api/spec/catalog.json, made by `npm run gen:spec` in web/)
 """
 
 from __future__ import annotations

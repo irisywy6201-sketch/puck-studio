@@ -5,21 +5,37 @@
 
 整體介紹與功能請看[根目錄 README](../README.md)，後端請看 [api/README.md](../api/README.md)。
 
-## 執行
+這個資料夾是獨立的 npm 專案，不需要 `api/` 就能建置。
 
-在**根目錄**執行（npm workspaces，`node_modules` 在根目錄）：
+## 啟動
+
+需要 Node **22.18 以上**（`scripts/*.ts` 直接用 node 執行）。以下指令都在 `web/` 資料夾執行。
 
 ```bash
 npm install
-npm run dev          # 同時啟動 web（5173）和 api（8000）
-npm run typecheck    # tsc --noEmit
-npm run build        # 正式版建置
+npm run dev          # 開發：http://localhost:5173
+npm run typecheck    # TypeScript 檢查
 ```
 
-需要 Node **22.18 以上**：`scripts/*.ts` 直接用 node 執行（內建的 TypeScript type stripping）。
+正式執行：
 
-`next.config.ts` 把 `/api/*` 和 `/mcp` 轉送到後端（`STUDIO_API_URL`，預設 `http://127.0.0.1:8000`），
-所以瀏覽器、AI agent 都只需要連 5173。
+```bash
+npm ci
+npm run build
+npm run start        # port 5173
+```
+
+- 畫面的資料都來自後端，**要另外啟動後端**（見 [api/README.md](../api/README.md)），否則首頁會顯示「暫時無法載入專案」
+- `next.config.ts` 把 `/api/*` 和 `/mcp` 轉送到 `STUDIO_API_URL`（預設 `http://127.0.0.1:8000`），
+  所以瀏覽器和 AI agent 只需要連前端這個網址
+- `npm run dev` 會先執行 `gen:spec`，把元件目錄寫到旁邊的 `../api/spec/catalog.json`；
+  沒有 `api/` 資料夾時會跳過
+
+### 部署注意
+
+- 轉送設定在 `next build` 時就決定了：**建置時**要設好 `STUDIO_API_URL`（例如 k8s 裡後端的
+  Service 網址 `http://puck-studio-api:8000`），只在執行時設可能不會生效
+- 前端本身不存任何資料，可以跑多個 replica
 
 > 這個 Next.js 版本跟大多數教學不同，修改前請先看 `AGENTS.md` 和 `node_modules/next/dist/docs/`。
 
@@ -48,13 +64,25 @@ src/
   codegen/      匯出程式碼：generate（專案 → 檔案）、emit / print（JSX 輸出）、zip、runtime.gen.ts
   lib/api.ts    REST API client 與型別（GET 遇到後端還沒啟動時會自動重試約 15 秒）
 scripts/
-  gen-spec.ts      catalog.ts、themes.ts、templates.ts → ../spec/catalog.json（後端和 MCP 讀這份）
+  gen-spec.ts      catalog.ts、themes.ts、templates.ts → ../api/spec/catalog.json（後端和 MCP 讀這份）
   gen-runtime.ts   src/runtime/* → src/codegen/runtime.gen.ts（匯出程式碼時原樣放進專案）
   export-code.ts   命令列匯出：npm run export:code -- <專案id> [資料夾]
+examples/          用 REST / MCP 建立示範專案的腳本（見下方）
 ```
 
-`npm run dev` / `npm run build` 會先自動執行 `gen:spec`（包含 gen-runtime）。
-`spec/catalog.json` 和 `src/codegen/runtime.gen.ts` 是產生出來的檔案，不要手動改。
+`npm run dev` 會先執行 `gen:spec`（gen-spec + gen-runtime），`npm run build` 會先執行 gen-runtime。
+`../api/spec/catalog.json` 和 `src/codegen/runtime.gen.ts` 是產生出來的檔案，不要手動改，但要 commit。
+
+## 範例腳本
+
+前後端都啟動後，在 `web/` 執行，會建出完整的示範 prototype：
+
+| 指令 | 內容 |
+|---|---|
+| `node examples/wafer-scm.mjs` | 晶圓供應鏈 SCM（11 頁），透過 REST API 建立 |
+| `node examples/quality-8d.mjs` | 品質客訴 8D / RMA（4 頁），**只用 MCP 工具**建立，可當作 AI agent 的操作範例 |
+
+同名專案已存在時會停止；加 `--force` 重建。
 
 ## 常見修改
 
@@ -72,7 +100,8 @@ scripts/
 
 **修改介面文字**：`src/editor/dictionary.ts`（Puck 介面中文化）
 
-改完 `src/shared/` 或 `src/runtime/` 後重新執行 `npm run gen:spec`（`dev` 會自動執行），後端才會讀到新的定義。
+改完 `src/shared/` 或 `src/runtime/` 後執行 `npm run gen:spec`（`dev` 會自動執行），
+再重啟後端，後端和 MCP 才會讀到新的定義。記得把 `../api/spec/catalog.json` 一起 commit，後端部署時用的是這份。
 
 ## 環境變數
 

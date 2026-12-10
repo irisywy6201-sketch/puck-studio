@@ -2,38 +2,44 @@
 
 FastAPI（Python 3.11）。負責：
 
-- 專案、頁面、版本歷史的儲存（JSON 檔，存在 `data/`）
+- 專案、頁面、版本歷史的儲存（JSON 檔，預設存在 `api/data/`）
 - 頁面資料驗證與格式升級
 - 版本衝突保護、匯出匯入
 - 變更摘要、設計檢查、公司範本
 - 給 AI agent 用的 **MCP 端點**（`/mcp`，Streamable HTTP）
 
-整體介紹與功能請看[根目錄 README](../README.md)。
+整體介紹與功能請看[根目錄 README](../README.md)，前端請看 [web/README.md](../web/README.md)。
+這個資料夾是獨立的專案，不需要 `web/` 就能建置和執行。
 
-## 執行
+## 啟動
 
-需要 [uv](https://docs.astral.sh/uv/)（會自動下載 Python 3.11）。
-
-```bash
-cd api
-uv sync                  # 安裝套件（含 pytest、httpx）
-uv run python dev.py     # 開發伺服器：http://127.0.0.1:8000，修改 app/ 或 spec/ 會自動重啟
-uv run pytest            # 測試
-```
-
-平常只要在根目錄執行 `npm run dev`，它會同時啟動前端和後端。
-
-> 為什麼不用 `uvicorn --reload`：在 Windows 上它的 reloader 會對整個 console 送 Ctrl+C，
-> 連同一個終端機裡的 Next.js 也一起關掉。`dev.py` 改用 watchfiles，只重啟 API。
-
-正式執行（沒有自動重啟）：
+需要 [uv](https://docs.astral.sh/uv/)（會自動下載 Python 3.11）。以下指令都在 `api/` 資料夾執行。
 
 ```bash
-uv run uvicorn app.main:app --host 0.0.0.0 --port 8000
+uv sync                                                  # 安裝套件
+uv run uvicorn app.main:app --reload --port 8000         # 開發：http://127.0.0.1:8000，改 app/ 底下的程式會自動重啟
+uv run pytest                                            # 測試
 ```
 
-前端透過 Next.js 把 `/api/*` 和 `/mcp` 轉送到這裡，所以瀏覽器和 AI agent 都只連 5173。
-API 文件（Swagger）：http://localhost:5173/api/docs
+正式執行：
+
+```bash
+uv sync --no-dev
+uv run --no-dev uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+
+- 第一次啟動時資料夾是空的，會自動建立一個「範例專案」
+- API 文件（Swagger）：http://127.0.0.1:8000/api/docs
+- 前端（`web/`）把 `/api/*` 和 `/mcp` 轉送到這裡，所以瀏覽器和 AI agent 平常只連前端的網址；
+  前後端要分別啟動，各開一個終端機
+- 元件目錄 `spec/catalog.json` 改了之後（前端執行 `npm run gen:spec` 會更新它），要重啟後端才會讀到新內容
+
+### 部署注意
+
+- `data/` 要掛 persistent volume（或用 `STUDIO_DATA_DIR` 指到掛載的位置），否則 Pod 重建資料就不見了
+- 目前資料存在檔案裡，**只能跑 1 個 replica**；要多個 replica 得先把 `app/store.py` 換成資料庫
+- `STUDIO_PUBLIC_URL` 設成使用者實際連的前端網址（AI agent 拿到的預覽連結會用它）
+- 健康檢查可以用 `GET /api/projects`
 
 ## 程式結構
 
@@ -41,13 +47,13 @@ API 文件（Swagger）：http://localhost:5173/api/docs
 |---|---|
 | `app/main.py` | FastAPI app：REST 路由、`/mcp` 掛載、錯誤格式（`{ "error": "..." }`） |
 | `app/store.py` | 檔案儲存、資料驗證、`SCHEMA_VERSION` 與 `migrate_item()` 格式升級、版本與衝突檢查（`baseVersion`）、自動儲存合併、匯出匯入 |
-| `app/spec.py` | 讀取 `../spec/catalog.json`（元件目錄，由前端 `npm run gen:spec` 產生） |
+| `app/spec.py` | 讀取 `spec/catalog.json`（元件目錄，由前端 `npm run gen:spec` 產生並 commit 在這裡） |
 | `app/diff.py` | 兩個版本之間的變更（依元件 `props.id` 比對）、專案變更紀錄、Markdown 輸出 |
 | `app/review.py` | 設計檢查規則（連結失效、刪除沒確認、孤兒頁面…） |
 | `app/templates.py` | 公司範本（`data/templates/`），存成範本時會清掉頁面連結並帶上資料模型 |
 | `app/mcp_tools.py` | MCP 工具定義（23 個）和給 agent 的說明 `INSTRUCTIONS` |
 | `app/seed.py` | 第一次啟動時匯入 `app/fixtures/demo.puck.json` 當範例專案 |
-| `dev.py` | 開發伺服器（watchfiles 自動重啟） |
+| `spec/catalog.json` | 元件目錄（自動產生，不要手動改） |
 | `tests/test_api.py` | REST、資料升級、匯出匯入、資料模型、變更摘要、公司範本、設計檢查、MCP |
 
 ## REST API
@@ -75,7 +81,7 @@ API 文件（Swagger）：http://localhost:5173/api/docs
 ## 資料存放
 
 ```
-data/                              （STUDIO_DATA_DIR，已 gitignore）
+api/data/                          （STUDIO_DATA_DIR，已 gitignore）
   projects/<pid>/project.json      專案設定、版型、選單、資料模型
   projects/<pid>/pages/<pageId>.json   每頁的最新版
   projects/<pid>/history/<pageId>/<n>.json   每頁的歷史版本
@@ -105,8 +111,10 @@ data/                              （STUDIO_DATA_DIR，已 gitignore）
 
 | 變數 | 預設 | 說明 |
 |---|---|---|
-| `STUDIO_DATA_DIR` | `<repo>/data` | 資料存放位置 |
+| `STUDIO_DATA_DIR` | `api/data` | 資料存放位置 |
 | `STUDIO_PUBLIC_URL` | `http://localhost:5173` | 對外網址，用在回傳給 AI 的預覽 / 編輯連結 |
-| `STUDIO_API_PORT` | `8000` | `dev.py` 使用的 port |
+| `STUDIO_SPEC_FILE` | `api/spec/catalog.json` | 元件目錄的位置 |
+
+Port 由 uvicorn 的 `--port` 決定。
 
 > ⚠️ 沒有登入機制，任何能連到這個服務的人都能修改和刪除資料。請放在內網 / VPN 後面。
