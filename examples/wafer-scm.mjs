@@ -1,10 +1,10 @@
 // Builds a complete wafer-foundry supply-chain prototype (D2S, O2C, O2D) through the Puck Studio REST API.
-// Usage:  node examples/wafer-scm.mjs [http://localhost:3001] [--force]
+// Usage:  node examples/wafer-scm.mjs [http://localhost:5173] [--force]
 // Re-running updates the same project in place; --force overwrites pages someone else edited.
 // All customers, products and numbers are fictional.
 
 const urlArg = process.argv.slice(2).find((a) => !a.startsWith("--"));
-const API = (urlArg || process.env.STUDIO_URL || "http://localhost:3001") + "/api";
+const API = (urlArg || process.env.STUDIO_URL || "http://localhost:5173") + "/api";
 const AUTHOR = "SCM 範例腳本";
 
 async function call(method, path, body = undefined) {

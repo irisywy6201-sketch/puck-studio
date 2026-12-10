@@ -1,0 +1,61 @@
+/* Layout rules of prototype pages: responsive shell (sidebar → top bar below 640px), page padding,
+   grids / columns / multi-column forms collapsing on narrow pages. Used by the studio (preview + editor)
+   and copied into exported Next.js code, so both behave the same. Plain CSS on our own class names only
+   (no .ant-* overrides). */
+
+
+.proto-shell {
+  container: shell / inline-size;
+  min-height: 100%;
+}
+.studio-shell-layout {
+  min-height: 100vh;
+}
+.studio-mobilebar {
+  display: none !important;
+}
+.studio-root {
+  container: page / inline-size;
+  min-height: 100%;
+  padding: var(--page-pad, 24px);
+  box-sizing: border-box;
+}
+/* Vertical spacing between top-level page components (root drop zone is the first child). */
+.studio-root > div {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Narrow screens: sidebar → top bar, smaller page padding. */
+@container shell (max-width: 640px) {
+  .studio-sider,
+  .studio-topnav {
+    display: none !important;
+  }
+  .studio-mobilebar {
+    display: flex !important;
+  }
+  .studio-root {
+    padding: min(var(--page-pad, 24px), 12px);
+  }
+}
+
+/* Grids / columns / multi-column forms collapse as the page gets narrower. */
+@container page (max-width: 760px) {
+  .pg-grid[data-cols="3"],
+  .pg-grid[data-cols="4"],
+  .pg-grid[data-cols="5"],
+  .pg-grid[data-cols="6"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .pg-cols {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+@container page (max-width: 520px) {
+  .pg-grid,
+  .pg-formgrid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}

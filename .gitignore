@@ -2,3 +2,13 @@ node_modules/
 dist/
 data/
 *.tmp
+
+# Next.js
+.next/
+next-env.d.ts
+*.tsbuildinfo
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
